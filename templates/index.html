@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>XinkaScript — Compilador</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Source+Code+Pro:wght@400;500&family=Nunito:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<div class="patron-fondo"></div>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <img src="/static/logo.png" alt="XinkaScript Logo" class="logo-img">
+      <div class="logo-texto">
+        <h1>XinkaScript</h1>
+        <p>Lenguaje inspirado en el idioma Xinka de Guatemala</p>
+      </div>
+    </div>
+    <div class="header-btns">
+      <button id="btn-limpiar">Limpiar</button>
+      <button id="btn-compilar">
+        <span class="btn-icon">&#9654;</span> Compilar
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="franja-decorativa">
+  <span>maku</span><span>hurak</span><span>tumin</span><span>tumaki</span>
+  <span>hin</span><span>akuk</span><span>pulay</span><span>matsi</span>
+  <span>melti</span><span>pari</span><span>merxe</span><span>hunih</span>
+  <span>huluh</span><span>man</span><span>mali</span><span>luxu</span>
+</div>
+
+<main>
+  <section class="panel-editor">
+    <div class="panel-titulo">
+      <span class="panel-titulo-texto">&#128196; Codigo XinkaScript</span>
+      <span id="contador-lineas">Linea 1, Col 1</span>
+    </div>
+    <textarea id="editor" spellcheck="false" placeholder="Escribe tu codigo XinkaScript aqui...&#10;&#10;Ejemplo:&#10;maku {&#10;  haxbu edad = 20;&#10;  pulay(edad);&#10;}"></textarea>
+
+    <div class="ejemplos-section">
+      <div class="ejemplos-grupo">
+        <div class="ejemplos-titulo valido-titulo">&#10003; Pruebas validas</div>
+        <div class="ejemplos">
+          <button class="btn-ejemplo btn-valido" data-idx="0">P1: Hola Mundo</button>
+          <button class="btn-ejemplo btn-valido" data-idx="1">P2: Condicional</button>
+          <button class="btn-ejemplo btn-valido" data-idx="2">P3: Ciclo while</button>
+          <button class="btn-ejemplo btn-valido" data-idx="3">P4: Funcion</button>
+          <button class="btn-ejemplo btn-valido" data-idx="4">P5: Aritmetica</button>
+          <button class="btn-ejemplo btn-valido" data-idx="5">P6: Constante</button>
+        </div>
+      </div>
+      <div class="ejemplos-grupo">
+        <div class="ejemplos-titulo error-titulo">&#10007; Pruebas con errores</div>
+        <div class="ejemplos">
+          <button class="btn-ejemplo btn-error-ej" data-idx="6">E1: Char invalido</button>
+          <button class="btn-ejemplo btn-error-ej" data-idx="7">E2: Sin punto y coma</button>
+          <button class="btn-ejemplo btn-error-ej" data-idx="8">E3: Sin llave cierre</button>
+          <button class="btn-ejemplo btn-error-ej" data-idx="9">E4: Sin parentesis</button>
+          <button class="btn-ejemplo btn-error-ej" data-idx="10">E5: Sin maku</button>
+          <button class="btn-ejemplo btn-error-ej" data-idx="11">E6: Multi errores</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel-resultado">
+    <div class="tabs">
+      <button class="tab activo" data-tab="tokens">
+        Tokens <span class="badge-count" id="count-tokens">0</span>
+      </button>
+      <button class="tab" data-tab="arbol">
+        Arbol
+      </button>
+      <button class="tab" data-tab="simbolos">
+        Simbolos <span class="badge-count" id="count-simbolos">0</span>
+      </button>
+      <button class="tab" data-tab="errores">
+        Errores <span class="badge-count badge-err" id="count-errores">0</span>
+      </button>
+    </div>
+
+    <div id="tab-tokens" class="tab-content activo">
+      <table id="tabla-tokens">
+        <thead>
+          <tr><th>#</th><th>Tipo</th><th>Valor</th><th>Linea</th><th>Columna</th></tr>
+        </thead>
+        <tbody>
+          <tr><td colspan="5" class="vacio">Escribe codigo y presiona Compilar</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="tab-arbol" class="tab-content">
+      <div id="arbol-container">
+        <p class="vacio">El arbol de derivacion aparecera aqui despues de compilar</p>
+      </div>
+    </div>
+
+    <div id="tab-simbolos" class="tab-content">
+      <table id="tabla-simbolos">
+        <thead>
+          <tr><th>Nombre</th><th>Tipo de dato</th><th>Linea</th><th>Columna</th></tr>
+        </thead>
+        <tbody>
+          <tr><td colspan="4" class="vacio">Sin simbolos registrados</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="tab-errores" class="tab-content">
+      <table id="tabla-errores">
+        <thead>
+          <tr><th>Tipo</th><th>Descripcion del error</th><th>Linea</th><th>Col</th></tr>
+        </thead>
+        <tbody>
+          <tr><td colspan="4" class="vacio">Sin errores detectados</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<div id="estado-bar">
+  <span id="estado-texto">Listo para compilar — XinkaScript v1.0</span>
+</div>
+
+<script>
+const EJEMPLOS = [
+  // PRUEBA VALIDA 1 - Variables basicas y pulay
+  `maku {\n  // Prueba 1: variables basicas y pulay\n  tumin edad = 20;\n  hurak nombre = "Pueblo Xinka";\n  tumaki precio = 15.50;\n  pulay(nombre);\n  pulay(edad);\n}`,
+
+  // PRUEBA VALIDA 2 - Condicional hin/luxu
+  `maku {\n  // Prueba 2: Condicional hin y luxu\n  tumin nota = 75;\n  hin (nota >= 60) {\n    pulay("Aprobado");\n  } luxu {\n    pulay("Reprobado");\n  }\n}`,
+
+  // PRUEBA VALIDA 3 - Ciclo akuk con merxe
+  `maku {\n  // Prueba 3: Ciclo akuk con merxe\n  tumin contador = 0;\n  akuk (contador < 10) {\n    pulay(contador);\n    contador = contador + 1;\n    hin (contador == 5) {\n      merxe;\n    }\n  }\n}`,
+
+  // PRUEBA VALIDA 4 - Funcion matsi con melti
+  `maku {\n  // Prueba 4: Funcion matsi con retorno melti\n  matsi calcular() {\n    tumin resultado = 10 + 5;\n    pulay(resultado);\n    melti resultado;\n  }\n}`,
+
+  // PRUEBA VALIDA 5 - Operaciones aritmeticas
+  `maku {\n  // Prueba 5: Operaciones aritmeticas + - * /\n  tumin a = 10;\n  tumin b = 3;\n  tumin suma = a + b;\n  tumin resta = a - b;\n  tumin mult = a * b;\n  tumaki division = 10 / 3;\n  pulay(suma);\n  pulay(resta);\n}`,
+
+  // PRUEBA VALIDA 6 - Constante pari y hunih
+  `maku {\n  // Prueba 6: Constante pari y lectura hunih\n  pari PI = 3.1416;\n  hurak ciudad = "Jutiapa";\n  ayapa dato = uy;\n  hunih(ciudad);\n  pulay(PI);\n  pulay(ciudad);\n}`,
+
+  // ERROR 1 - Caracteres invalidos
+  `maku {\n  // Error 1: Caracteres no permitidos @ y #\n  tumin x = @valor;\n  hurak nombre = #texto;\n  pulay(x);\n}`,
+
+  // ERROR 2 - Sin punto y coma
+  `maku {\n  // Error 2: Falta punto y coma\n  tumin edad = 25\n  hurak nombre = "Xinka"\n  pulay(nombre);\n}`,
+
+  // ERROR 3 - Sin llave de cierre
+  `maku {\n  // Error 3: Falta llave de cierre\n  tumin x = 10;\n  pulay(x);`,
+
+  // ERROR 4 - Sin parentesis
+  `maku {\n  // Error 4: Falta parentesis en pulay y hin\n  tumin edad = 18;\n  pulay "sin parentesis";\n  hin edad > 18 {\n    pulay("Mayor");\n  }\n}`,
+
+  // ERROR 5 - Sin maku
+  `tumin x = 10;\npulay(x);`,
+
+  // ERROR 6 - Multiples errores
+  `maku {\n  // Error 6: Multiples errores combinados\n  tumin x = 10$;\n  hurak msg = "hola"\n  hin (x > 5 {\n    pulay(msg;\n  }\n`,
+];
+
+document.getElementById('editor').value = EJEMPLOS[0];
+
+document.getElementById('editor').addEventListener('keyup', actualizarPos);
+document.getElementById('editor').addEventListener('click', actualizarPos);
+
+function actualizarPos() {
+  const ed    = document.getElementById('editor');
+  const texto = ed.value.substring(0, ed.selectionStart);
+  const ls    = texto.split('\n');
+  document.getElementById('contador-lineas').textContent =
+    `Linea ${ls.length}, Col ${ls[ls.length-1].length + 1}`;
+}
+
+document.querySelectorAll('.btn-ejemplo').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.getElementById('editor').value = EJEMPLOS[+btn.dataset.idx];
+    actualizarPos();
+  });
+});
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('activo'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('activo'));
+    tab.classList.add('activo');
+    document.getElementById('tab-' + tab.dataset.tab).classList.add('activo');
+  });
+});
+
+document.getElementById('btn-limpiar').addEventListener('click', () => {
+  document.getElementById('editor').value = '';
+  document.querySelector('#tabla-tokens tbody').innerHTML   = '<tr><td colspan="5" class="vacio">Escribe codigo y presiona Compilar</td></tr>';
+  document.querySelector('#tabla-simbolos tbody').innerHTML = '<tr><td colspan="4" class="vacio">Sin simbolos registrados</td></tr>';
+  document.querySelector('#tabla-errores tbody').innerHTML  = '<tr><td colspan="4" class="vacio">Sin errores detectados</td></tr>';
+  document.getElementById('arbol-container').innerHTML      = '<p class="vacio">El arbol aparecera aqui despues de compilar</p>';
+  document.getElementById('estado-texto').textContent       = 'Listo para compilar — XinkaScript v1.0';
+  document.getElementById('estado-bar').className           = '';
+  ['count-tokens','count-simbolos','count-errores'].forEach(id => {
+    document.getElementById(id).textContent = '0';
+  });
+  actualizarPos();
+});
+
+document.getElementById('btn-compilar').addEventListener('click', async () => {
+  const codigo = document.getElementById('editor').value.trim();
+  const barEl  = document.getElementById('estado-bar');
+  const txtEl  = document.getElementById('estado-texto');
+
+  if (!codigo) {
+    txtEl.textContent = 'No hay codigo para compilar';
+    barEl.className   = 'error';
+    return;
+  }
+
+  txtEl.textContent = 'Analizando codigo...';
+  barEl.className   = '';
+
+  try {
+    const res  = await fetch('/compilar', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ codigo }),
+    });
+    const data = await res.json();
+
+    // Tabla de tokens
+    const tbT = document.querySelector('#tabla-tokens tbody');
+    tbT.innerHTML = '';
+    if (!data.tokens.length) {
+      tbT.innerHTML = '<tr><td colspan="5" class="vacio">No se encontraron tokens</td></tr>';
+    } else {
+      data.tokens.forEach((t, i) => {
+        tbT.innerHTML += `<tr>
+          <td class="num-col">${i+1}</td>
+          <td><span class="badge-tipo tipo-${clasificar(t.tipo)}">${t.tipo}</span></td>
+          <td><code>${esc(t.valor)}</code></td>
+          <td class="num-col">${t.linea}</td>
+          <td class="num-col">${t.columna}</td>
+        </tr>`;
+      });
+    }
+
+    // Arbol — solo muestro lo valido, con aviso si hay errores
+document.getElementById('arbol-container').innerHTML = renderArbol(data.arbol, 0, data.hay_error);
+
+    // Tabla de simbolos
+    const tbS = document.querySelector('#tabla-simbolos tbody');
+    tbS.innerHTML = '';
+    if (!data.tabla_simbolos.length) {
+      tbS.innerHTML = '<tr><td colspan="4" class="vacio">No se declararon variables</td></tr>';
+    } else {
+      data.tabla_simbolos.forEach(s => {
+        tbS.innerHTML += `<tr>
+          <td><strong>${esc(s.nombre)}</strong></td>
+          <td><span class="badge-tipo tipo-tipo">${esc(s.tipo)}</span></td>
+          <td class="num-col">${s.linea}</td>
+          <td class="num-col">${s.columna}</td>
+        </tr>`;
+      });
+    }
+
+    // Tabla de errores
+    const tbE = document.querySelector('#tabla-errores tbody');
+    tbE.innerHTML = '';
+    if (!data.errores.length) {
+      tbE.innerHTML = '<tr><td colspan="4" class="vacio">Sin errores — codigo valido</td></tr>';
+    } else {
+      data.errores.forEach(e => {
+        tbE.innerHTML += `<tr class="fila-error">
+          <td><span class="badge-error">${esc(e.tipo)}</span></td>
+          <td>${esc(e.descripcion)}</td>
+          <td class="num-col">${e.linea}</td>
+          <td class="num-col">${e.columna}</td>
+        </tr>`;
+      });
+    }
+
+    document.getElementById('count-tokens').textContent   = data.tokens.length;
+    document.getElementById('count-simbolos').textContent = data.tabla_simbolos.length;
+    document.getElementById('count-errores').textContent  = data.errores.length;
+
+    if (data.errores.length === 0) {
+      txtEl.textContent = `Compilado correctamente — ${data.tokens.length} tokens | ${data.tabla_simbolos.length} simbolos`;
+      barEl.className   = 'ok';
+      document.querySelector('[data-tab="tokens"]').click();
+    } else {
+      txtEl.textContent = `Se encontraron ${data.errores.length} error(es) en el codigo`;
+      barEl.className   = 'error';
+      document.querySelector('[data-tab="errores"]').click();
+    }
+
+  } catch (err) {
+    txtEl.textContent = 'Error de conexion — verifica que Flask este corriendo';
+    barEl.className   = 'error';
+  }
+});
+
+// Renderizo el arbol - si hay errores muestro solo lo valido con un aviso
+function renderArbol(nodo, nivel = 0, hayError = false) {
+  if (!nodo) return '';
+
+  // Si hay errores en el codigo muestro un aviso arriba del arbol
+  let avisoError = '';
+  if (nivel === 0 && hayError) {
+    avisoError = `<div class="arbol-aviso-error">
+      ⚠ Se detectaron errores — el arbol muestra solo las instrucciones correctas
+    </div>`;
+  }
+
+  const pad = nivel * 24;
+  const val = nodo.valor ? ` <span class="arbol-val">${esc(nodo.valor)}</span>` : '';
+  const cls = `arbol-n${Math.min(nivel, 5)}`;
+  let html = `<div class="arbol-nodo" style="padding-left:${pad}px">
+    <span class="arbol-tipo ${cls}">${nodo.tipo}</span>${val}
+  </div>`;
+  if (nodo.hijos) nodo.hijos.forEach(h => { html += renderArbol(h, nivel + 1, false); });
+
+  return nivel === 0 ? avisoError + html : html;
+}
+
+function clasificar(tipo) {
+  if (['INICIO','FUNCION','RETORNO','ROMPER'].includes(tipo)) return 'ctrl';
+  if (['TIPO_INT','TIPO_FLOAT','TIPO_STRING','TIPO_VAR','CONSTANTE'].includes(tipo)) return 'tipo';
+  if (['SI','SINO','MIENTRAS'].includes(tipo)) return 'flujo';
+  if (['IMPRIMIR','LEER'].includes(tipo)) return 'io';
+  if (['ENTERO','DECIMAL','CADENA','VERDADERO','FALSO','NULO','VACIO'].includes(tipo)) return 'valor';
+  if (['SUMA','RESTA','MULT','DIV','ASIGNAR','IGUAL_IGUAL','DIFERENTE','MAYOR','MENOR','MAYOR_IGUAL','MENOR_IGUAL'].includes(tipo)) return 'op';
+  return 'otro';
+}
+
+function esc(s) {
+  if (s == null) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
